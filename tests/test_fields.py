@@ -293,6 +293,8 @@ def test_extract_static_field_status(position):
     assert extract_static_field(position, "status") == "paid"
     position.order.status = Order.STATUS_PENDING
     assert extract_static_field(position, "status") == "pending"
+    position.order.valid_if_pending = True
+    assert extract_static_field(position, "status") == "pending (confirmed)"
 
 
 def test_status_is_a_known_column_and_sort_token(organizer):

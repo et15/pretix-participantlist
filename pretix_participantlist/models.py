@@ -94,7 +94,8 @@ class ListConfiguration(LoggedModel):
         help_text=_(
             "Also list participants whose order is still pending (not yet paid, "
             "or awaiting approval) in generated lists of this kind. Otherwise "
-            "only paid orders are listed."
+            "only paid orders and orders confirmed regardless of payment are "
+            "listed."
         ),
     )
     filename_suffix = models.CharField(
