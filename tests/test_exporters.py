@@ -1043,6 +1043,70 @@ def test_csv_exporter_status_field_shows_confirmed_pending_orders(
     ]
 
 
+def _make_testmode_position(event, item, code, name):
+    position = _make_position(event, item, code, name)
+    position.order.testmode = True
+    position.order.save(update_fields=["testmode"])
+    return position
+
+
+def test_pdf_exporter_leaves_out_testmode_orders_outside_test_mode(
+    event, item, position
+):
+    _make_testmode_position(event, item, "TEST1", "Test Tina")
+    kind = ListConfiguration.objects.create(
+        organizer=event.organizer,
+        name="Kurz",
+        default_fields=["name"],
+        is_default=True,
+        include_pending=True,
+    )
+
+    exporter = AttendeeListPDFExporter(event=event, organizer=event.organizer)
+    _filename, _content_type, data = exporter.render({"list": str(kind.pk)})
+
+    text = _pdf_text(data)
+    assert "Jane Doe" in text
+    assert "Test Tina" not in text
+
+
+def test_pdf_exporter_lists_testmode_orders_in_test_mode(event, item, position):
+    _make_testmode_position(event, item, "TEST1", "Test Tina")
+    event.testmode = True
+    event.save(update_fields=["testmode"])
+    kind = ListConfiguration.objects.create(
+        organizer=event.organizer,
+        name="Kurz",
+        default_fields=["name"],
+        is_default=True,
+    )
+
+    exporter = AttendeeListPDFExporter(event=event, organizer=event.organizer)
+    _filename, _content_type, data = exporter.render({"list": str(kind.pk)})
+
+    text = _pdf_text(data)
+    assert "Jane Doe" in text
+    assert "Test Tina" in text
+
+
+def test_csv_exporter_lists_testmode_orders_only_of_events_in_test_mode(
+    event, item, position
+):
+    _make_testmode_position(event, item, "TEST1", "Test Tina")
+    other, other_item = _second_event(event)
+    other.testmode = True
+    other.save(update_fields=["testmode"])
+    _make_testmode_position(other, other_item, "TEST2", "Test Tom")
+    exporter = AttendeeListCSVExporter(
+        event=Event.objects.filter(pk__in=[event.pk, other.pk]),
+        organizer=event.organizer,
+    )
+
+    rows = list(exporter.iterate_list({"fields": ["name"], "include_pending": True}))
+
+    assert rows[1:] == [["Jane Doe"], ["Test Tom"]]
+
+
 def test_pdf_exporter_checked_in_column(event, item, position):
     checkin_list = event.checkin_lists.create(name="Main", all_products=True)
     _make_position(event, item, "WAIT1", "Waiting Wanda")

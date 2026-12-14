@@ -16,6 +16,8 @@ Features
   also list participants whose order is still pending (unpaid); by default only
   paid orders and orders confirmed regardless of payment ("pending
   (confirmed)") are listed.
+- **Test mode**: orders placed in test mode are listed only while the event is
+  in test mode. Once test mode is ended, they no longer appear in any list.
 - **Custom list**: per event, columns can also be typed in directly, one per
   line. Join fields with ``+`` to stack them in one column and append ``=Title``
   to set the column header, e.g. ``email+ticket=Contact``. A button on the
