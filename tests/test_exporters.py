@@ -883,6 +883,14 @@ def _make_pending_position(event, item, code, name):
     return position
 
 
+def _make_confirmed_pending_position(event, item, code, name):
+    """A pending order confirmed regardless of payment ("pending (confirmed)")."""
+    position = _make_pending_position(event, item, code, name)
+    position.order.valid_if_pending = True
+    position.order.save(update_fields=["valid_if_pending"])
+    return position
+
+
 def test_pdf_exporter_leaves_out_pending_payments_by_default(event, item, position):
     _make_pending_position(event, item, "PEND1", "Pending Pia")
     kind = ListConfiguration.objects.create(
@@ -984,6 +992,55 @@ def test_csv_exporter_can_include_pending_payments(event, item, position):
 
     assert paid_only[1:] == [["Jane Doe"]]
     assert everyone[1:] == [["Jane Doe"], ["Pending Pia"]]
+
+
+def test_pdf_exporter_lists_orders_confirmed_regardless_of_payment(
+    event, item, position
+):
+    _make_confirmed_pending_position(event, item, "CONF1", "Confirmed Carla")
+    _make_pending_position(event, item, "PEND1", "Pending Pia")
+    kind = ListConfiguration.objects.create(
+        organizer=event.organizer,
+        name="Kurz",
+        default_fields=["name"],
+        is_default=True,
+    )
+
+    exporter = AttendeeListPDFExporter(event=event, organizer=event.organizer)
+    _filename, _content_type, data = exporter.render({"list": str(kind.pk)})
+
+    text = _pdf_text(data)
+    assert "Jane Doe" in text
+    assert "Confirmed Carla" in text
+    assert "Pending Pia" not in text
+
+
+def test_csv_exporter_lists_orders_confirmed_regardless_of_payment(
+    event, item, position
+):
+    _make_confirmed_pending_position(event, item, "CONF1", "Confirmed Carla")
+    _make_pending_position(event, item, "PEND1", "Pending Pia")
+
+    default = list(_csv_exporter(event).iterate_list({"fields": ["name"]}))
+    everyone = list(
+        _csv_exporter(event).iterate_list({"fields": ["name"], "include_pending": True})
+    )
+
+    assert default[1:] == [["Jane Doe"], ["Confirmed Carla"]]
+    assert everyone[1:] == [["Jane Doe"], ["Confirmed Carla"], ["Pending Pia"]]
+
+
+def test_csv_exporter_status_field_shows_confirmed_pending_orders(
+    event, item, position
+):
+    _make_confirmed_pending_position(event, item, "CONF1", "Confirmed Carla")
+
+    rows = list(_csv_exporter(event).iterate_list({"fields": ["name", "status"]}))
+
+    assert rows[1:] == [
+        ["Jane Doe", "paid"],
+        ["Confirmed Carla", "pending (confirmed)"],
+    ]
 
 
 def test_pdf_exporter_checked_in_column(event, item, position):

@@ -392,10 +392,11 @@ msgstr "Eigene Liste: Offene Zahlungen einbeziehen"
 msgid ""
 "Only used for the kind \"Custom list\". Also list "
 "participants whose order is still pending (not yet paid, or awaiting "
-"approval)."
+"approval). Orders confirmed regardless of payment are always listed."
 msgstr ""
 "Wird nur für die Art „Eigene Liste“ verwendet. Listet auch Teilnehmende auf, deren Bestellung noch offen ist "
-"(noch nicht bezahlt oder auf Genehmigung wartend)."
+"(noch nicht bezahlt oder auf Genehmigung wartend). Bestellungen, die "
+"unabhängig von der Zahlung bestätigt sind, werden immer aufgelistet."
 
 #: pretix_participantlist/exporters.py
 #: pretix_participantlist/models.py
@@ -405,10 +406,12 @@ msgstr "Offene Zahlungen einbeziehen"
 #: pretix_participantlist/exporters.py
 msgid ""
 "Also list participants whose order is still pending (not yet paid, or "
-"awaiting approval)."
+"awaiting approval). Orders confirmed regardless of payment are always "
+"listed."
 msgstr ""
 "Listet auch Teilnehmende auf, deren Bestellung noch offen ist (noch nicht "
-"bezahlt oder auf Genehmigung wartend)."
+"bezahlt oder auf Genehmigung wartend). Bestellungen, die unabhängig von "
+"der Zahlung bestätigt sind, werden immer aufgelistet."
 
 #: pretix_participantlist/exporters.py
 msgid "Checked-in participants only"
@@ -427,11 +430,12 @@ msgstr ""
 msgid ""
 "Also list participants whose order is still pending (not yet paid, or "
 "awaiting approval) in generated lists of this kind. Otherwise only paid "
-"orders are listed."
+"orders and orders confirmed regardless of payment are listed."
 msgstr ""
 "Listet in erzeugten Listen dieser Art auch Teilnehmende auf, deren "
 "Bestellung noch offen ist (noch nicht bezahlt oder auf Genehmigung "
-"wartend). Sonst werden nur bezahlte Bestellungen aufgelistet."
+"wartend). Sonst werden nur bezahlte Bestellungen und Bestellungen, die "
+"unabhängig von der Zahlung bestätigt sind, aufgelistet."
 
 #: pretix_participantlist/exporters.py
 msgid "Please select a list kind first."

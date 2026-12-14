@@ -6,7 +6,7 @@ from typing import ClassVar
 from xml.sax.saxutils import escape
 
 from django import forms
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.utils.functional import cached_property
 from django.utils.html import format_html, format_html_join
 from django.utils.text import slugify
@@ -109,18 +109,26 @@ class SigningSpaceFlowable(Flowable):
         pass
 
 
-def _listed_order_statuses(include_pending=False):
-    """Order statuses whose participants appear in a list."""
+def _listed_orders_q(include_pending=False):
+    """Filter on order positions for the orders whose participants appear in a list.
+
+    Paid orders are always listed, and so are pending orders confirmed
+    regardless of payment ("pending (confirmed)", ``valid_if_pending``),
+    since pretix treats those like paid ones. With ``include_pending``,
+    every other pending order is listed as well.
+    """
     if include_pending:
-        return (Order.STATUS_PAID, Order.STATUS_PENDING)
-    return (Order.STATUS_PAID,)
+        return Q(order__status__in=(Order.STATUS_PAID, Order.STATUS_PENDING))
+    return Q(order__status=Order.STATUS_PAID) | Q(
+        order__status=Order.STATUS_PENDING, order__valid_if_pending=True
+    )
 
 
 def _position_queryset(event, include_pending=False, with_checkins=False):
     qs = (
         OrderPosition.objects.filter(
+            _listed_orders_q(include_pending),
             order__event=event,
-            order__status__in=_listed_order_statuses(include_pending),
         )
         .select_related("order", "item", "variation", "order__invoice_address")
         .prefetch_related("answers", "answers__question")
@@ -308,7 +316,9 @@ class AttendeeListPDFExporter(ReportlabExportMixin, BaseExporter):
                         help_text=_(
                             'Only used for the kind "Custom list". '
                             "Also list participants whose order is "
-                            "still pending (not yet paid, or awaiting approval)."
+                            "still pending (not yet paid, or awaiting approval). "
+                            "Orders confirmed regardless of payment are always "
+                            "listed."
                         ),
                     ),
                 ),
@@ -884,7 +894,8 @@ class AttendeeListCSVExporter(ListExporter):
                         initial=False,
                         help_text=_(
                             "Also list participants whose order is still pending "
-                            "(not yet paid, or awaiting approval)."
+                            "(not yet paid, or awaiting approval). Orders "
+                            "confirmed regardless of payment are always listed."
                         ),
                     ),
                 ),
@@ -957,10 +968,8 @@ class AttendeeListCSVExporter(ListExporter):
 
         qs = (
             OrderPosition.objects.filter(
+                _listed_orders_q(bool(form_data.get("include_pending"))),
                 order__event__in=self.events,
-                order__status__in=_listed_order_statuses(
-                    bool(form_data.get("include_pending"))
-                ),
                 # One row per participant: skip extras (e.g. add-ons, merch)
                 # and non-personalized tickets.
                 item__admission=True,

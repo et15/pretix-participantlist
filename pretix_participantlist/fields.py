@@ -428,7 +428,9 @@ def extract_static_field(position, key, index=None, birth_date_identifier=""):
     if key == "order_code":
         return position.order.code
     if key == "status":
-        return str(position.order.get_status_display())
+        # The extended display tells "pending (confirmed)" and "approval
+        # pending" apart from a plain "pending".
+        return str(position.order.get_extended_status_display())
     if key == "checked_in":
         return _checked_in(position)
     if key == "ticket":
