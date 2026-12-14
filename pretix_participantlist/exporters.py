@@ -116,12 +116,17 @@ def _listed_orders_q(include_pending=False):
     regardless of payment ("pending (confirmed)", ``valid_if_pending``),
     since pretix treats those like paid ones. With ``include_pending``,
     every other pending order is listed as well.
+
+    Test mode orders are listed only while their event is in test mode.
     """
     if include_pending:
-        return Q(order__status__in=(Order.STATUS_PAID, Order.STATUS_PENDING))
-    return Q(order__status=Order.STATUS_PAID) | Q(
-        order__status=Order.STATUS_PENDING, order__valid_if_pending=True
-    )
+        status_q = Q(order__status__in=(Order.STATUS_PAID, Order.STATUS_PENDING))
+    else:
+        status_q = Q(order__status=Order.STATUS_PAID) | Q(
+            order__status=Order.STATUS_PENDING, order__valid_if_pending=True
+        )
+    testmode_q = Q(order__testmode=False) | Q(order__event__testmode=True)
+    return status_q & testmode_q
 
 
 def _position_queryset(event, include_pending=False, with_checkins=False):
