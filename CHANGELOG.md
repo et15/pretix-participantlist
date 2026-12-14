@@ -1,3 +1,10 @@
+## v0.5.0 (2026-12-14)
+
+### Feat
+
+- list test mode orders only while the event is in test mode
+- list manually confirmed orders "Pending (confirmed)" as paid
+
 ## v0.4.1 (2026-11-24)
 
 ### Fix
